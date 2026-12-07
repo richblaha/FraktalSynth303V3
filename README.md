@@ -1,13 +1,13 @@
-# FRAKTAL 611
+# FRAKTAL 612
 
 **A synthesizer that doesn't sound like anything else.**
 
-AU / VST3 plugin synthesizer built around chaotic, fractal and emergent synthesis methods. Where other synthesizers generate periodic waveforms, Fraktal 611 generates signals that never exactly repeat — using mathematics borrowed from chaos theory, reaction-diffusion systems and fractal geometry.
+AU / VST3 plugin synthesizer built around chaotic, fractal and emergent synthesis methods. Where other synthesizers generate periodic waveforms, Fraktal 612 generates signals that never exactly repeat — using mathematics borrowed from chaos theory, reaction-diffusion systems and fractal geometry.
 
 Built for experimental techno, industrial, ambient, drone, noise and sound design.
 
-![Platform: macOS](https://img.shields.io/badge/Platform-macOS-lightgrey)
-![Format: VST3 / AU](https://img.shields.io/badge/Format-VST3%20%2F%20AU-orange)
+![Platform: macOS · Windows · Linux](https://img.shields.io/badge/Platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)
+![Format: VST3 / AU / Standalone](https://img.shields.io/badge/Format-VST3%20%2F%20AU%20%2F%20Standalone-orange)
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
 ---
@@ -20,9 +20,9 @@ Copy the plugin files to the following locations:
 
 | File | Destination |
 |---|---|
-| `Fraktal611.app` | `/Applications/` |
-| `Fraktal611.vst3` | `/Library/Audio/Plug-Ins/VST3/` |
-| `Fraktal611.component` | `/Library/Audio/Plug-Ins/Components/` |
+| `Fraktal612.app` | `/Applications/` |
+| `Fraktal612.vst3` | `/Library/Audio/Plug-Ins/VST3/` |
+| `Fraktal612.component` | `/Library/Audio/Plug-Ins/Components/` |
 
 After copying, restart your DAW or rescan plugins. In Logic Pro: Logic Pro menu → Plug-In Manager → Rescan.
 
@@ -31,7 +31,7 @@ After copying, restart your DAW or rescan plugins. In Logic Pro: Logic Pro menu 
 Presets are saved as `.xml` files inside category subfolders:
 
 ```
-~/Documents/Fraktal611/Presets/
+~/Documents/Fraktal612/Presets/
     Bass/       Lead/       Pad/        Drone/
     Pluck/      Dark/       Organic/    Broken/
     Chaos/      Experiment/ ARP/        Stutter/
@@ -103,7 +103,7 @@ Moog-style 4-pole ladder filter (Huovilainen model). Types: LP4 · HP4 · BP2 ·
 
 ### Advanced Synthesis Modules (Row 3)
 
-These are unique to Fraktal 611 — no other synthesizer implements these.
+These are unique to Fraktal 612 — no other synthesizer implements these.
 
 **Lorenz Navigator** — the Lorenz attractor runs in real-time at audio rate. ρ (Rho) is the critical parameter: below 24.74 the system is periodic, above it the system enters deterministic chaos. Playing this transition live is unlike anything in conventional synthesis.
 
@@ -117,7 +117,7 @@ These are unique to Fraktal 611 — no other synthesizer implements these.
 
 - **Arpeggiator** — Up / Down / UpDown / Random, 1/4–1/32, 1–4 octave range, DAW BPM sync
 - **Unison** — stereo spread with detuning, 6 polyphonic voices
-- **Preset system** — 12 categories, saved as XML, RANDOM button for instant patch generation
+- **Preset system** — every folder is a category, saved as XML, RANDOM with per-module locks and 30-step UNDO
 - **MIDI Learn** — right-click any knob to assign a CC, saved with presets
 - **PANIC** — stops all notes and clears delay/reverb buffers
 - **Oscilloscope** — live waveform display, colour changes based on active effects
@@ -126,15 +126,25 @@ These are unique to Fraktal 611 — no other synthesizer implements these.
 
 ## Building from Source
 
-**Requirements:** [JUCE](https://juce.com) 7 or 8 · Xcode (macOS) · C++17
+**Requirements:** [JUCE](https://juce.com) 8 or 9 · C++17
 
+### macOS (Projucer + Xcode)
 ```bash
 git clone https://github.com/richblaha/FraktalSynth303.git
-# Open FraktalSynth303.jucer in Projucer
-# Export to Xcode and build
+# Open Fraktal612.jucer in Projucer → "Save and Open in IDE" → build scheme "Fraktal612 - All"
 ```
+Mac installer (`.pkg`, Universal): `bash Installer/build_mac_installer.sh`
 
-In Projucer: enable AU and VST3 formats, set C++ standard to C++17 under Xcode exporter → Extra Compiler Flags: `-std=c++17`
+### Windows / Linux / macOS (CMake)
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release      # fetches JUCE automatically
+cmake --build build --config Release
+```
+Linux needs: `libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libgl1-mesa-dev`
+
+### Automatic builds
+Every push builds the Windows installer and the Linux package via GitHub Actions
+(`.github/workflows/build.yml`). Downloads: **Actions → latest run → Artifacts**.
 
 ---
 
@@ -159,9 +169,10 @@ Wave: Weierstrass · Dim: 1.7 · Stutter synced · Fractal: 0.6 · Attack: 0ms
 
 ## System Requirements
 
-- macOS 11 (Big Sur) or later
-- Apple Silicon and Intel both supported (Universal Binary)
-- Any AU or VST3 compatible DAW (Logic Pro, Ableton Live, Reaper, Bitwig, Cubase)
+- macOS 11 (Big Sur) or later – Apple Silicon and Intel (Universal Binary)
+- Windows 10/11 (64-bit)
+- Linux x86_64 (e.g. Ubuntu 22.04 or later)
+- Any AU or VST3 compatible DAW (Logic Pro, Ableton Live, Reaper, Bitwig, Cubase) – or the standalone app
 
 ---
 
@@ -175,4 +186,4 @@ Released under the **GNU General Public License v3.0**. Any derivative work must
 
 If something breaks or you have ideas, open an issue on GitHub.
 
-*Fraktal 611 — Lorenz Live · Gray-Scott RD · Weierstrass · Evolutionary Drift · Poly-Temporal LFO*
+*Fraktal 612 — Lorenz Live · Gray-Scott RD · Weierstrass · Evolutionary Drift · Poly-Temporal LFO*

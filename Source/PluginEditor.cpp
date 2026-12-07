@@ -36,11 +36,12 @@ static constexpr int KEYS_H  = H - KEYS_Y - 4;
 static constexpr int SX0=0, SX1=SEC, SX2=SEC*2, SX3=SEC*3, SX4=SEC*4;
 static int kx(int sec,int n){ return sec+PAD+n*(KW+KG); }
 
-static const juce::StringArray WAVE_NAMES{"Lorenz","FM","Granular","Saw","Square","Drift"};
+// Alle 8 Wellenformen (vorher fehlten "Lorenz Live" und "Weierstrass" im Dropdown)
+static const juce::StringArray WAVE_NAMES{"Lorenz","FM","Granular","Saw","Square","Drift","Lorenz Live","Weierstrass"};
 
-Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
-    (Fraktal611AudioProcessor& p)
-    : AudioProcessorEditor(&p), processor(p)
+Fraktal612MainView::Fraktal612MainView
+    (Fraktal612AudioProcessor& p)
+    : processor(p)
 {
     setLookAndFeel(&laf);
     setSize(W,H);
@@ -51,11 +52,11 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
     keyboard.setAvailableRange(36, 96);   // C2–C7
     keyboard.setScrollButtonsVisible(false);
     keyboard.setColour(juce::MidiKeyboardComponent::whiteNoteColourId,
-                       juce::Colour(0xFF1A1A1A));
+                       juce::Colour(0xFF2E3035));
     keyboard.setColour(juce::MidiKeyboardComponent::blackNoteColourId,
-                       juce::Colour(0xFF1A1A1A));
+                       juce::Colour(0xFF1B1C1F));
     keyboard.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId,
-                       juce::Colour(0xFF2A2A2A));
+                       juce::Colour(0xFF3E4147));
     keyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,
                        juce::Colour(0x33C8FF00));
     keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId,
@@ -69,55 +70,77 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
     const juce::Colour lime(0xFF88FF44),smpC(0xFFFF9944),smp2C(0xFFFFCC44);
 
     // ── Preset Bar ────────────────────────────────────────────────
-    for(int i=0;i<PresetManager::getCategories().size();++i)
-        presetCategoryBox.addItem(PresetManager::getCategories()[i],i+1);
+    refreshCategories();
     styleCombo(presetCategoryBox,green);
-    presetCategoryBox.setSelectedItemIndex(0);
+    presetCategoryBox.beforePopup=[this]{ refreshCategories(); };
     addAndMakeVisible(presetCategoryBox);
     presetCategoryBox.onChange=[this]{refreshPresetList();};
     styleCombo(presetNameBox,juce::Colour(0xFF888888));
     addAndMakeVisible(presetNameBox);
     presetNameEdit.setMultiLine(false); presetNameEdit.setText("MyPreset");
-    presetNameEdit.setColour(juce::TextEditor::backgroundColourId,juce::Colour(0xFF141414));
+    presetNameEdit.setColour(juce::TextEditor::backgroundColourId,juce::Colour(0xFF1C1E21));
     presetNameEdit.setColour(juce::TextEditor::textColourId,green);
-    presetNameEdit.setColour(juce::TextEditor::outlineColourId,juce::Colour(0xFF2A2A2A));
+    presetNameEdit.setColour(juce::TextEditor::outlineColourId,juce::Colour(0xFF3A3D43));
     presetNameEdit.setFont(juce::FontOptions("Helvetica Neue",9.f,juce::Font::plain));
     addAndMakeVisible(presetNameEdit);
     auto styleBtn=[](juce::TextButton& b,juce::Colour c){
-        b.setColour(juce::TextButton::buttonColourId,juce::Colour(0xFF181818));
+        b.setColour(juce::TextButton::buttonColourId,juce::Colour(0xFF1E2024));
         b.setColour(juce::TextButton::textColourOffId,c);
     };
-    styleBtn(presetSaveBtn,green); styleBtn(presetLoadBtn,cyan); styleBtn(randomBtn,pink);
+    styleBtn(presetSaveBtn,green); styleBtn(presetLoadBtn,cyan); styleBtn(randomBtn,pink); styleBtn(undoBtn,orange);
     addAndMakeVisible(presetSaveBtn); addAndMakeVisible(presetLoadBtn); addAndMakeVisible(randomBtn);
+    addAndMakeVisible(undoBtn);
+    undoBtn.setEnabled(false);
+    undoBtn.setTooltip("Undo the last RANDOM or preset load (up to 30 steps)");
+    randomBtn.setTooltip("Create a random sound (locked modules stay unchanged). UNDO brings the old one back.");
+    undoBtn.onClick=[this]{ undo(); };
     presetSaveBtn.onClick=[this]{
-        auto cat=PresetManager::getCategories()[presetCategoryBox.getSelectedItemIndex()];
+        auto cat=presetCategoryBox.getText(); if(cat.isEmpty()) return;
         auto name=presetNameEdit.getText().trim(); if(name.isEmpty())name="Preset";
-        juce::String sp=processor.getSharedSample().hasFile()?processor.getSharedSample().getFilePath():juce::String{};
-        if(PresetManager::savePreset(processor.apvts,cat,name,sp)){
-            refreshPresetList();
-            auto ps=PresetManager::getPresetsInCategory(cat);
-            int idx=ps.indexOf(name); if(idx>=0) presetNameBox.setSelectedItemIndex(idx);
-        }
+        juce::String sp =processor.getSharedSample().hasFile() ?processor.getSharedSample().getFilePath() :juce::String{};
+        juce::String sp2=processor.getSharedSample2().hasFile()?processor.getSharedSample2().getFilePath():juce::String{};
+        auto doSave=[this,cat,name,sp,sp2]{
+            if(PresetManager::savePreset(processor.apvts,cat,name,sp,sp2)){
+                refreshCategories();
+                presetCategoryBox.setText(cat,juce::dontSendNotification);
+                refreshPresetList();
+                auto ps=PresetManager::getPresetsInCategory(cat);
+                int idx=ps.indexOf(name); if(idx>=0) presetNameBox.setSelectedItemIndex(idx);
+            }
+        };
+        // Jedes Speichern wird bestätigt.
+        // Gibt es das Preset schon → deutliche Überschreiben-Warnung (pink).
+        const auto q=juce::String::fromUTF8("\"");
+        if(PresetManager::getPresetDir(cat).getChildFile(name+".xml").existsAsFile())
+            confirmOverlay.show("Overwrite preset?",
+                                q+name+q+juce::String(" already exists in category ")+q+cat+q
+                                    +juce::String(".\nThe old preset will be replaced."),
+                                "Overwrite",doSave,true);
+        else
+            confirmOverlay.show("Save preset?",
+                                juce::String("Save new preset ")+q+name+q
+                                    +juce::String(" in category ")+q+cat+q+juce::String("."),
+                                "Save",doSave,false);
     };
     presetLoadBtn.onClick=[this]{
-        auto cat=PresetManager::getCategories()[presetCategoryBox.getSelectedItemIndex()];
+        auto cat=presetCategoryBox.getText(); if(cat.isEmpty()) return;
         auto name=presetNameBox.getText(); if(name.isEmpty()) return;
-        auto sp=PresetManager::loadPreset(processor.apvts,cat,name);
-        if(sp.isNotEmpty()){
-            juce::File f(sp);
-            if(f.existsAsFile()){ processor.getSharedSample().loadFile(f); smpFileLabel.setText(f.getFileName(),juce::dontSendNotification); }
-            else smpFileLabel.setText("! not found: "+f.getFileName(),juce::dontSendNotification);
-        } else smpFileLabel.setText("-- no sample --",juce::dontSendNotification);
+        pushUndo();   // ungespeicherten Sound vor dem Laden sichern
+        auto r=PresetManager::loadPreset(processor.apvts,cat,name);
+        if(!r.loaded) return;
+        presetNameEdit.setText(name,juce::dontSendNotification);   // zum schnellen Weiterbearbeiten
+        applyPresetSample(1,r.sample1);
+        applyPresetSample(2,r.sample2);
     };
-    randomBtn.onClick=[this]{ randomiseAll(); };
+    randomBtn.onClick=[this]{ pushUndo(); randomiseAll(); };
 
     // ══ ROW 3 Setup ══════════════════════════════════════════════
     {
         auto& a=processor.apvts;
         const juce::Colour lC(0xFFE87D3E),gC(0xFF38C8A0),wC(0xFF7B68EE),dC(0xFFFFCC00),pC(0xFF7B68EE);
-        styleKnob(lorenzSigmaKnob,lorenzSigmaLabel,u8"σ",lC);
-        styleKnob(lorenzRhoKnob,  lorenzRhoLabel,  u8"ρ",lC);
-        styleKnob(lorenzBetaKnob, lorenzBetaLabel, u8"β",lC);
+        styleKnob(lorenzSigmaKnob,lorenzSigmaLabel,juce::String::fromUTF8("σ"),lC);
+        styleKnob(lorenzRhoKnob,  lorenzRhoLabel,  juce::String::fromUTF8("ρ"),lC);
+        styleKnob(lorenzBetaKnob, lorenzBetaLabel, juce::String::fromUTF8("β"),lC);
         styleKnob(lorenzDtKnob,   lorenzDtLabel,   "dt",      lC);
         lorenzSigmaAttach=std::make_unique<SA>(a,"lorenzSigma",lorenzSigmaKnob);
         lorenzRhoAttach  =std::make_unique<SA>(a,"lorenzRho",  lorenzRhoKnob);
@@ -154,12 +177,25 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
         if(auto*p=dynamic_cast<juce::AudioParameterChoice*>(a.getParameter("lfo2RateMult")))lfo2MultBox.addItemList(p->choices,1);
         lfoMultAttach =std::make_unique<CA>(a,"lfoRateMult", lfoMultBox);
         lfo2MultAttach=std::make_unique<CA>(a,"lfo2RateMult",lfo2MultBox);
-        lfoMultLabel.setText("LFO1×",juce::dontSendNotification);
-        lfo2MultLabel.setText("LFO2×",juce::dontSendNotification);
+        lfoMultLabel.setText(juce::String::fromUTF8("LFO1×"),juce::dontSendNotification);
+        lfo2MultLabel.setText(juce::String::fromUTF8("LFO2×"),juce::dontSendNotification);
         for(auto* lb:{&lfoMultLabel,&lfo2MultLabel}){lb->setColour(juce::Label::textColourId,pC);lb->setFont(juce::FontOptions(8.5f));addAndMakeVisible(lb);}
     }
 
     refreshPresetList();
+
+    // ── Random-Locks ──────────────────────────────────────────────
+    {
+        const juce::Colour lockCols[Fraktal612AudioProcessor::NUM_LOCKS]={
+            green, lime, green, green, pink, blue, green };
+        for(int i=0;i<Fraktal612AudioProcessor::NUM_LOCKS;++i){
+            auto& b=lockBtns[(size_t)i];
+            b.setAccent(lockCols[i]);
+            b.setToggleState(processor.isLocked(i),juce::dontSendNotification);
+            b.onClick=[this,i]{ processor.setLocked(i,lockBtns[(size_t)i].getToggleState()); };
+            addAndMakeVisible(b);
+        }
+    }
 
     // ── Toggles ───────────────────────────────────────────────────
     styleToggle(osc1OnBtn,  green);  styleToggle(osc2OnBtn,  lime);
@@ -224,7 +260,7 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
     styleCombo(stutterDivBox,pink); addAndMakeVisible(stutterDivBox);
     stutterDivAttach=std::make_unique<CA>(apvts,"stutterDiv",stutterDivBox);
 
-    for(auto& s:juce::StringArray{">> Pitch",">> Cutoff",">> PWM",">> Morph"})
+    for(auto& s:juce::StringArray{">> Pitch",">> Cutoff",">> PWM",">> Morph",">> LFO1 Rate"})
         lfo2TargetBox.addItem(s,lfo2TargetBox.getNumItems()+1);
     styleCombo(lfo2TargetBox,blue); addAndMakeVisible(lfo2TargetBox);
     lfo2TargetAttach=std::make_unique<CA>(apvts,"lfo2Target",lfo2TargetBox);
@@ -255,9 +291,12 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
         addAndMakeVisible(l);
     };
     setupSmpLabel(smpFileLabel, smpC); setupSmpLabel(smp2FileLabel,smp2C);
+    // Schon geladene Samples anzeigen (z. B. nach dem Öffnen eines DAW-Projekts)
+    if(processor.getSharedSample().hasFile())  smpFileLabel.setText (processor.getSharedSample().getFileName(), juce::dontSendNotification);
+    if(processor.getSharedSample2().hasFile()) smp2FileLabel.setText(processor.getSharedSample2().getFileName(),juce::dontSendNotification);
 
     auto styleLoadBtn=[&](juce::TextButton& b,juce::Colour c){
-        b.setColour(juce::TextButton::buttonColourId,juce::Colour(0xFF181818));
+        b.setColour(juce::TextButton::buttonColourId,juce::Colour(0xFF1E2024));
         b.setColour(juce::TextButton::textColourOffId,c);
         addAndMakeVisible(b);
     };
@@ -265,8 +304,9 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
     styleLoadBtn(smp2LoadBtn,smp2C);
 
     smpLoadBtn.onClick=[this]{
+        PresetManager::getSamplesRoot().createDirectory();
         fileChooser=std::make_unique<juce::FileChooser>("Load Sample",
-            juce::File::getSpecialLocation(juce::File::userHomeDirectory),
+            PresetManager::getSamplesRoot(),
             "*.wav;*.aiff;*.aif;*.flac;*.mp3");
         fileChooser->launchAsync(
             juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,
@@ -277,8 +317,9 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
             });
     };
     smp2LoadBtn.onClick=[this]{
+        PresetManager::getSamplesRoot().createDirectory();
         fileChooser2=std::make_unique<juce::FileChooser>("Load Sample 2",
-            juce::File::getSpecialLocation(juce::File::userHomeDirectory),
+            PresetManager::getSamplesRoot(),
             "*.wav;*.aiff;*.aif;*.flac;*.mp3");
         fileChooser2->launchAsync(
             juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,
@@ -402,39 +443,44 @@ Fraktal611AudioProcessorEditor::Fraktal611AudioProcessorEditor
     uniDetuneAttach  =std::make_unique<SA>(apvts,"unisonDetune", uniDetuneKnob);
     uniSpreadAttach  =std::make_unique<SA>(apvts,"unisonSpread", uniSpreadKnob);
     volumeAttach     =std::make_unique<SA>(apvts,"volume",       volumeKnob);
+
+    addChildComponent(confirmOverlay);   // unsichtbar, bis eine Abfrage kommt
 }
 
-Fraktal611AudioProcessorEditor::~Fraktal611AudioProcessorEditor()
+Fraktal612MainView::~Fraktal612MainView()
 {
     setLookAndFeel(nullptr);
 }
 
-void Fraktal611AudioProcessorEditor::timerCallback()
+void Fraktal612MainView::timerCallback()
 {
     updateKeyboardColour();
 }
 
-void Fraktal611AudioProcessorEditor::paint(juce::Graphics& g)
+void Fraktal612MainView::paint(juce::Graphics& g)
 {
-    g.fillAll(C_BG);
+    // Dunkles Anthrazit mit ganz leichtem Verlauf
+    g.setGradientFill(juce::ColourGradient(C_BG_TOP,0.f,0.f,C_BG_BOT,0.f,(float)H,false));
+    g.fillAll();
     g.setColour(C_ACCENT); g.fillRect(0,0,W,2);
     g.setFont(juce::FontOptions("Helvetica Neue",11.f,juce::Font::bold));
-    g.setColour(C_ACCENT); g.drawText("FRAKTAL 611",8,5,160,14,juce::Justification::left);
+    g.setColour(C_ACCENT); g.drawText("FRAKTAL 612",8,5,160,14,juce::Justification::left);
     g.setFont(juce::FontOptions("Helvetica Neue",7.f,juce::Font::plain));
     g.setColour(C_MUTED);
-    g.drawText("dual osc · grain stutter · per-osc filter · section bypass · sample · morph · chaos · lfo2 · arp",
+    g.drawText(juce::String::fromUTF8("dual osc · grain stutter · per-osc filter · section bypass · sample · morph · chaos · lfo2 · arp"),
                172,5,700,14,juce::Justification::left);
 
-    g.setColour(juce::Colour(0xFF0D0D0D)); g.fillRect(0,18,W,PBAR-18);
+    g.setColour(juce::Colour(0xFF1E2024)); g.fillRect(0,18,W,PBAR-18);
     g.setColour(C_DIM); g.fillRect(0,PBAR,W,1);
     // Stärkere Trennlinie zwischen Header und Sektionen
     g.setColour(C_ACCENT.withAlpha(0.15f)); g.fillRect(0,PBAR,W,1);
     g.setFont(juce::FontOptions("Helvetica Neue",7.f,juce::Font::plain));
     g.setColour(C_MUTED); g.drawText("PRESET",8,22,46,12,juce::Justification::left);
+    g.setColour(C_DIM); g.fillRect(526,26,1,24);   // Trennlinie zwischen SAVE und RANDOM
 
     if(processor.isMidiLearnActive()){
         g.setColour(juce::Colour(0xFFFF4488));
-        g.drawText("● MIDI LEARN",W-110,22,102,12,juce::Justification::right);
+        g.drawText(juce::String::fromUTF8("● MIDI LEARN"),W-110,22,102,12,juce::Justification::right);
     }
 
     const juce::Colour lime(0xFF88FF44),smpC(0xFFFF9944),smp2C(0xFFFFCC44);
@@ -481,9 +527,9 @@ void Fraktal611AudioProcessorEditor::paint(juce::Graphics& g)
     // Scope
     g.setFont(juce::FontOptions("Helvetica Neue",6.5f,juce::Font::plain));
     g.setColour(C_MUTED.withAlpha(0.4f));
-    g.drawText("OSCILLOSCOPE  ·  right-click knob = MIDI learn",8,SCOPE_Y-10,W-16,9,juce::Justification::left);
+    g.drawText(juce::String::fromUTF8("OSCILLOSCOPE  ·  right-click knob = MIDI learn"),8,SCOPE_Y-10,W-16,9,juce::Justification::left);
     g.setColour(C_MUTED.withAlpha(0.4f));
-    g.drawText("KEYBOARD  C2–C7",8,KEYS_Y-10,W-16,9,juce::Justification::left);
+    g.drawText(juce::String::fromUTF8("KEYBOARD  C2–C7"),8,KEYS_Y-10,W-16,9,juce::Justification::left);
 
     // ══ ROW 3 Section Headers ════════════════════════════════════
     {
@@ -497,8 +543,8 @@ void Fraktal611AudioProcessorEditor::paint(juce::Graphics& g)
         };
         for(auto& s:secs){
             g.setColour(s.c.withAlpha(0.10f)); g.fillRect(s.sx,R3Y-SHDR,SEC,R3H+SHDR);
-            g.setColour(juce::Colour(0xFF1A1A1A)); g.fillRect(s.sx,R3Y-SHDR,SEC,SHDR);
-            g.setColour(juce::Colour(0xFF252525)); g.drawRect(s.sx,R3Y-SHDR,SEC,R3H+SHDR,1);
+            g.setColour(juce::Colour(0xFF202226)); g.fillRect(s.sx,R3Y-SHDR,SEC,SHDR);
+            g.setColour(juce::Colour(0xFF34373C)); g.drawRect(s.sx,R3Y-SHDR,SEC,R3H+SHDR,1);
             g.setFont(juce::FontOptions("Helvetica Neue",8.f,juce::Font::bold));
             g.setColour(s.c);
             g.drawText(s.t,s.sx+PAD,R3Y-SHDR,SEC-PAD*2,SHDR,juce::Justification::centredLeft);
@@ -506,14 +552,14 @@ void Fraktal611AudioProcessorEditor::paint(juce::Graphics& g)
         // Poly-LFO: Erklärung was die Multiplikatoren bedeuten
         g.setFont(juce::FontOptions(7.5f));
         g.setColour(juce::Colour(0xFF7B68EE).withAlpha(0.7f));
-        g.drawText("Zwei LFOs niemals synchron:",SX4+PAD,K1C+76,SEC-PAD*2,13,juce::Justification::centredLeft);
-        g.drawText(u8"φ=1.618  π=3.14  √2=1.41",SX4+PAD,K1C+90,SEC-PAD*2,13,juce::Justification::centredLeft);
-        g.drawText(u8"√3=1.73  e=2.72",SX4+PAD,K1C+104,SEC-PAD*2,13,juce::Justification::centredLeft);
+        g.drawText("Two LFOs that never sync:",SX4+PAD,K1C+76,SEC-PAD*2,13,juce::Justification::centredLeft);
+        g.drawText(juce::String::fromUTF8("φ=1.618  π=3.14  √2=1.41"),SX4+PAD,K1C+90,SEC-PAD*2,13,juce::Justification::centredLeft);
+        g.drawText(juce::String::fromUTF8("√3=1.73  e=2.72"),SX4+PAD,K1C+104,SEC-PAD*2,13,juce::Justification::centredLeft);
     }
 
 }
 
-void Fraktal611AudioProcessorEditor::resized()
+void Fraktal612MainView::resized()
 {
     // Preset
     presetCategoryBox.setBounds(56,28,80,20);
@@ -521,12 +567,28 @@ void Fraktal611AudioProcessorEditor::resized()
     presetLoadBtn.setBounds(278,28,50,20);
     presetNameEdit.setBounds(334,28,110,20);
     presetSaveBtn.setBounds(450,28,50,20);
-    randomBtn.setBounds(510,28,66,20);
-    secFilterBtn.setBounds(W-320,28,68,20);
-    secFXBtn.setBounds    (W-250,28,50,20);
-    secLFO2Btn.setBounds  (W-198,28,60,20);
-    monoBtn.setBounds     (W-136,28,64,20);
-    panicBtn.setBounds    (W-70, 28,62,20);
+    // RANDOM + UNDO bewusst mit Abstand und Trennlinie neben SAVE (Schutz vor Fehlklicks)
+    randomBtn.setBounds(548,28,60,20);
+    undoBtn.setBounds  (612,28,46,20);
+    secFilterBtn.setBounds(668,28,66,20);
+    secFXBtn.setBounds    (738,28,46,20);
+    secLFO2Btn.setBounds  (788,28,56,20);
+    monoBtn.setBounds     (848,28,62,20);
+    panicBtn.setBounds    (914,28,58,20);
+    confirmOverlay.setBounds(getLocalBounds());
+
+    // Random-Locks in den Sektions-Headern (rechts, bei OSC1/2 links vom On-Haken)
+    {
+        using P=Fraktal612AudioProcessor;
+        const int L=16, r1=PBAR+3, r2=R2Y-SHDR+3;
+        lockBtns[P::LockOsc1  ].setBounds(SX1-PAD-22-L-4, r1, L, 16);
+        lockBtns[P::LockOsc2  ].setBounds(SX2-PAD-22-L-4, r1, L, 16);
+        lockBtns[P::LockFilter].setBounds(SX3-PAD-L,      r1, L, 16);
+        lockBtns[P::LockADSR  ].setBounds(SX4-PAD-L,      r1, L, 16);
+        lockBtns[P::LockFX    ].setBounds(W  -PAD-L,      r1, L, 16);
+        lockBtns[P::LockLFO2  ].setBounds(SX3-PAD-L,      r2, L, 16);
+        lockBtns[P::LockMaster].setBounds(W  -PAD-L,      r2, L, 16);
+    }
 
 
     // ══════════════════════════════════════════════════════════════
@@ -623,8 +685,8 @@ void Fraktal611AudioProcessorEditor::resized()
     morphAutoKnob.setBounds(kx(SX4,1),K2,KW,KH); morphAutoLabel.setBounds(kx(SX4,1),K2+KH,KW,12);
     phaseDestKnob.setBounds(kx(SX4,2),K2,KW,KH); phaseDestLabel.setBounds(kx(SX4,2),K2+KH,KW,12);
     timeFoldKnob.setBounds (kx(SX4,0),K3,KW,KH); timeFoldLabel.setBounds (kx(SX4,0),K3+KH,KW,12);
-    stutterModeBox.setBounds(kx(SX4,1),DB1-2,82,22);
-    stutterDivBox.setBounds (kx(SX4,1)+86,DB1-2,80,22);
+    stutterModeBox.setBounds(SX4+PAD,DB1-2,86,22);
+    stutterDivBox.setBounds (SX4+PAD+90,DB1-2,86,22);
 
     // ── REIHE 2 ───────────────────────────────────────────────────
 
@@ -688,15 +750,15 @@ void Fraktal611AudioProcessorEditor::resized()
     uniSpreadKnob.setBounds  (kx(SX4,1),K3B,KW,KH); uniSpreadLabel.setBounds  (kx(SX4,1),K3B+KH,KW,12);
 }
 
-void Fraktal611AudioProcessorEditor::styleKnob(
+void Fraktal612MainView::styleKnob(
     juce::Slider& s,juce::Label& l,const juce::String& name,juce::Colour ac)
 {
     s.setSliderStyle(juce::Slider::RotaryVerticalDrag);
     s.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);
     s.setColour(juce::Slider::rotarySliderFillColourId,   ac);
-    s.setColour(juce::Slider::rotarySliderOutlineColourId,juce::Colour(0xFF1E1E1E));
+    s.setColour(juce::Slider::rotarySliderOutlineColourId,juce::Colour(0xFF2A2C30));
     s.setColour(juce::Slider::thumbColourId,              ac);
-    s.setColour(juce::Slider::backgroundColourId,         juce::Colour(0xFF141414));
+    s.setColour(juce::Slider::backgroundColourId,         juce::Colour(0xFF1C1E21));
     addAndMakeVisible(s);
     l.setText(name,juce::dontSendNotification);
     l.setFont(juce::FontOptions("Helvetica Neue",7.f,juce::Font::plain));
@@ -705,23 +767,23 @@ void Fraktal611AudioProcessorEditor::styleKnob(
     addAndMakeVisible(l);
 }
 
-void Fraktal611AudioProcessorEditor::styleCombo(juce::ComboBox& b,juce::Colour c)
+void Fraktal612MainView::styleCombo(juce::ComboBox& b,juce::Colour c)
 {
-    b.setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xFF141414));
+    b.setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xFF1C1E21));
     b.setColour(juce::ComboBox::textColourId,      c);
-    b.setColour(juce::ComboBox::outlineColourId,   juce::Colour(0xFF2A2A2A));
+    b.setColour(juce::ComboBox::outlineColourId,   juce::Colour(0xFF3A3D43));
     b.setColour(juce::ComboBox::arrowColourId,     c);
 }
 
-void Fraktal611AudioProcessorEditor::styleToggle(juce::ToggleButton& b,juce::Colour c)
+void Fraktal612MainView::styleToggle(juce::ToggleButton& b,juce::Colour c)
 {
     b.setColour(juce::ToggleButton::textColourId,        c);
     b.setColour(juce::ToggleButton::tickColourId,        c);
-    b.setColour(juce::ToggleButton::tickDisabledColourId,juce::Colour(0xFF333333));
+    b.setColour(juce::ToggleButton::tickDisabledColourId,juce::Colour(0xFF4A4D53));
     addAndMakeVisible(b);
 }
 
-void Fraktal611AudioProcessorEditor::drawSection(
+void Fraktal612MainView::drawSection(
     juce::Graphics& g,const juce::String& t,juce::Rectangle<int> b,juce::Colour c,bool on)
 {
     g.setFont(juce::FontOptions("Helvetica Neue",7.5f,juce::Font::plain));
@@ -729,46 +791,137 @@ void Fraktal611AudioProcessorEditor::drawSection(
     g.drawText(t,b,juce::Justification::centred);
 }
 
-void Fraktal611AudioProcessorEditor::refreshPresetList()
+void Fraktal612MainView::pushUndo()
 {
-    auto cat=PresetManager::getCategories()[presetCategoryBox.getSelectedItemIndex()];
+    undoHistory.push_back(processor.apvts.copyState());
+    if(undoHistory.size()>UNDO_STEPS) undoHistory.erase(undoHistory.begin());
+    undoBtn.setEnabled(true);
+}
+
+void Fraktal612MainView::undo()
+{
+    if(undoHistory.empty()) return;
+    processor.apvts.replaceState(undoHistory.back());
+    undoHistory.pop_back();
+    undoBtn.setEnabled(!undoHistory.empty());
+}
+
+void Fraktal612MainView::applyPresetSample(int slot,const juce::String& stored)
+{
+    auto& buf  =(slot==1)?processor.getSharedSample():processor.getSharedSample2();
+    auto& label=(slot==1)?smpFileLabel:smp2FileLabel;
+    if(stored.isEmpty()){ label.setText("-- no sample --",juce::dontSendNotification); return; }
+    auto f=PresetManager::resolveSample(stored);
+    if(f.existsAsFile() && buf.loadFile(f)) label.setText(f.getFileName(),juce::dontSendNotification);
+    else label.setText("! not found: "+stored.fromLastOccurrenceOf("/",false,false),juce::dontSendNotification);
+}
+
+void Fraktal612MainView::refreshCategories()
+{
+    // Liste neu einlesen, aktuelle Auswahl behalten
+    const auto current=presetCategoryBox.getText();
+    const auto cats=PresetManager::getCategories();
+    presetCategoryBox.clear(juce::dontSendNotification);
+    for(int i=0;i<cats.size();++i) presetCategoryBox.addItem(cats[i],i+1);
+    int idx=cats.indexOf(current);
+    if(idx<0) idx=juce::jmax(0,cats.indexOf("Bass"));
+    presetCategoryBox.setSelectedItemIndex(idx,juce::dontSendNotification);
+}
+
+void Fraktal612MainView::refreshPresetList()
+{
+    auto cat=presetCategoryBox.getText(); if(cat.isEmpty()) return;
     auto ps=PresetManager::getPresetsInCategory(cat);
     presetNameBox.clear();
     for(int i=0;i<ps.size();++i) presetNameBox.addItem(ps[i],i+1);
     if(ps.size()>0) presetNameBox.setSelectedItemIndex(0);
 }
 
-void Fraktal611AudioProcessorEditor::randomiseAll()
+void Fraktal612MainView::randomiseAll()
 {
+    // ── Wie oft darf es "wild" werden? ────────────────────────────
+    // 0.10 = ungefähr jedes 10. Mal volle Verzerrung (Drive/Fractal/Reso).
+    // Sonst bleiben die verzerrenden Regler im dezenten Bereich.
+    static constexpr float WILD_CHANCE = 0.10f;
+
+    using P=Fraktal612AudioProcessor;
     auto& apvts=processor.apvts;
     auto& rng=juce::Random::getSystemRandom();
+    const bool wild=rng.nextFloat()<WILD_CHANCE;
+
+    auto setParam=[&](juce::RangedAudioParameter* p,float norm){
+        p->beginChangeGesture(); p->setValueNotifyingHost(norm); p->endChangeGesture();
+    };
+    // Wert zwischen mn und mx (in echten Einheiten)
     auto rF=[&](const juce::String& id,float mn,float mx){
         if(auto* p=dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(id)))
-            p->setValueNotifyingHost(p->convertTo0to1(mn+rng.nextFloat()*(mx-mn)));
+            setParam(p,p->convertTo0to1(mn+rng.nextFloat()*(mx-mn)));
     };
+    // Wert über den ganzen Bereich
     auto rN=[&](const juce::String& id){
-        if(auto* p=apvts.getParameter(id)) p->setValueNotifyingHost(rng.nextFloat());
+        if(auto* p=dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(id)))
+            setParam(p,rng.nextFloat());
     };
-    auto rC=[&](const juce::String& id,int n){
-        if(auto* p=apvts.getParameter(id))
-            p->setValueNotifyingHost((float)rng.nextInt(n)/(float)juce::jmax(1,n-1));
+    // Mit Wahrscheinlichkeit offChance auf 0, sonst zwischen mn und mx
+    auto rMaybe=[&](const juce::String& id,float offChance,float mn,float mx){
+        if(rng.nextFloat()<offChance) rF(id,0.f,0.f); else rF(id,mn,mx);
     };
-    rC("wave",6); rC("osc1Oct",5); rC("wave2",6); rC("osc2Oct",5); rC("filterType",4);
-    rN("pwm"); rN("osc1Vol"); rF("osc2Vol",0.f,0.7f); rF("osc2Detune",-30.f,30.f); rN("osc2Pwm");
-    rF("cutoff",200.f,7000.f); rN("resonance"); rN("drive"); rN("filterEnvAmt");
-    rF("lfoRate",0.1f,8.f); rN("lfoDepth");
-    rF("lfo2Rate",0.1f,12.f); rN("lfo2Depth"); rC("lfo2Target",4);
-    rF("lfo2Attack",0.001f,2.f); rF("lfo2Decay",0.01f,2.f); rN("lfo2Sustain"); rF("lfo2Release",0.01f,2.f);
-    rF("attack",0.001f,1.f); rF("decay",0.05f,1.5f); rN("sustain"); rF("release",0.05f,2.f);
-    rF("gran1",0.f,0.4f); rF("gran2",0.f,0.4f);
-    rF("chaos",0.f,0.6f); rN("chaos2"); rF("stutter",0.f,0.5f);
-    rF("morph",0.f,5.f); rN("morphAuto"); rN("phaseDest"); rN("timeFold");
-    rF("portamento",0.f,0.4f); rF("unisonDetune",0.f,20.f); rN("unisonSpread");
-    rF("delayMix",0.f,0.5f); rF("delayTime",0.1f,1.f); rF("delayFeedback",0.1f,0.6f);
-    rF("reverbMix",0.f,0.5f); rN("reverbSize"); rF("volume",0.5f,1.f);
+    // Auswahlliste: zählt die Einträge selbst (passt immer zum Parameter)
+    auto rC=[&](const juce::String& id){
+        if(auto* c=dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(id)))
+            setParam(c,c->convertTo0to1((float)rng.nextInt(c->choices.size())));
+    };
+
+    if(!processor.isLocked(P::LockOsc1)){
+        rC("wave"); rC("osc1Oct");
+        rN("pwm"); rN("osc1Vol");
+        rF("gran1",0.f,0.4f); rF("gran2",0.f,0.4f);
+    }
+    if(!processor.isLocked(P::LockOsc2)){
+        rC("wave2"); rC("osc2Oct");
+        rF("osc2Vol",0.f,0.7f); rF("osc2Detune",-30.f,30.f); rN("osc2Pwm");
+    }
+    if(!processor.isLocked(P::LockFilter)){
+        rC("filterType");
+        rF("cutoff",200.f,7000.f); rN("filterEnvAmt");
+        rF("lfoRate",0.1f,8.f); rN("lfoDepth");
+        if(wild){ rN("resonance"); rN("drive"); }
+        else{
+            rF("resonance",0.05f,0.6f);                 // Reso speist auch die FX-Sättigung
+            const float r=rng.nextFloat(), d=r*r*0.25f;  // meist sehr wenig Drive, max. 25 %
+            rF("drive",d,d);
+        }
+    }
+    if(!processor.isLocked(P::LockADSR)){
+        rF("attack",0.001f,1.f); rF("decay",0.05f,1.5f); rN("sustain"); rF("release",0.05f,2.f);
+        rF("portamento",0.f,0.4f);
+    }
+    if(!processor.isLocked(P::LockFX)){
+        rF("stutter",0.f,0.5f);
+        rF("morph",0.f,5.f); rN("morphAuto");
+        if(wild){
+            rF("chaos",0.f,0.6f);
+            rF("chaos2",0.3f,1.f);                      // Fractal voll aufgedreht
+            rN("phaseDest"); rN("timeFold");
+        } else {
+            rF("chaos",0.f,0.35f);
+            rMaybe("chaos2",0.6f,0.f,0.2f);             // Fractal meist aus, sonst dezent
+            rMaybe("phaseDest",0.5f,0.f,0.35f);
+            rMaybe("timeFold",0.5f,0.f,0.4f);
+        }
+    }
+    if(!processor.isLocked(P::LockLFO2)){
+        rF("lfo2Rate",0.1f,12.f); rN("lfo2Depth"); rC("lfo2Target");
+        rF("lfo2Attack",0.001f,2.f); rF("lfo2Decay",0.01f,2.f); rN("lfo2Sustain"); rF("lfo2Release",0.01f,2.f);
+    }
+    if(!processor.isLocked(P::LockMaster)){
+        rF("unisonDetune",0.f,20.f); rN("unisonSpread");
+        rF("delayMix",0.f,0.5f); rF("delayTime",0.1f,1.f); rF("delayFeedback",0.1f,0.6f);
+        rF("reverbMix",0.f,0.5f); rN("reverbSize"); rF("volume",0.5f,1.f);
+    }
 }
 
-void Fraktal611AudioProcessorEditor::updateKeyboardColour()
+void Fraktal612MainView::updateKeyboardColour()
 {
     // Farbe basierend auf dominantem Effekt/OSC
     auto& apvts = processor.apvts;
@@ -794,7 +947,7 @@ void Fraktal611AudioProcessorEditor::updateKeyboardColour()
                        keyColour.withAlpha(0.3f));
 }
 
-juce::AudioProcessorEditor* Fraktal611AudioProcessor::createEditor()
+juce::AudioProcessorEditor* Fraktal612AudioProcessor::createEditor()
 {
-    return new Fraktal611AudioProcessorEditor(*this);
+    return new Fraktal612AudioProcessorEditor(*this);
 }

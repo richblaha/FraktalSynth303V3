@@ -1,10 +1,9 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-static SharedSampleBuffer s_sharedSample2;
 
 juce::AudioProcessorValueTreeState::ParameterLayout
-Fraktal611AudioProcessor::createParameters()
+Fraktal612AudioProcessor::createParameters()
 {
     using F=juce::AudioParameterFloat;
     using C=juce::AudioParameterChoice;
@@ -154,18 +153,18 @@ Fraktal611AudioProcessor::createParameters()
     return layout;
 }
 
-Fraktal611AudioProcessor::Fraktal611AudioProcessor()
+Fraktal612AudioProcessor::Fraktal612AudioProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output",juce::AudioChannelSet::stereo(),true)),
       apvts(*this,nullptr,"Parameters",createParameters())
 {
     synth.addSound(new SynthSound());
-    for(int i=0;i<6;++i){auto* v=new SynthVoice(waveEngine,apvts);v->setSharedSample(&sharedSample);v->setSharedSample2(&s_sharedSample2);synth.addVoice(v);}
+    for(int i=0;i<6;++i){auto* v=new SynthVoice(waveEngine,apvts);v->setSharedSample(&sharedSample);v->setSharedSample2(&sharedSample2);synth.addVoice(v);}
     drift.prepare(apvts);
 }
 
-Fraktal611AudioProcessor::~Fraktal611AudioProcessor(){}
+Fraktal612AudioProcessor::~Fraktal612AudioProcessor(){}
 
-void Fraktal611AudioProcessor::prepareToPlay(double sr,int block)
+void Fraktal612AudioProcessor::prepareToPlay(double sr,int block)
 {
     synth.setCurrentPlaybackSampleRate(sr);
     for(int i=0;i<synth.getNumVoices();++i)if(auto* v=dynamic_cast<SynthVoice*>(synth.getVoice(i)))v->prepareVoice(sr);
@@ -175,9 +174,9 @@ void Fraktal611AudioProcessor::prepareToPlay(double sr,int block)
     for(int ch=0;ch<2;++ch){std::fill(std::begin(globalDelayLine[ch]),std::end(globalDelayLine[ch]),0.f);globalReverbBuf[ch][0]=globalReverbBuf[ch][1]=globalReverbBuf[ch][2]=globalReverbBuf[ch][3]=0.f;}
 }
 
-void Fraktal611AudioProcessor::releaseResources(){}
+void Fraktal612AudioProcessor::releaseResources(){}
 
-void Fraktal611AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi)
+void Fraktal612AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals nd;
     buffer.clear();
@@ -208,11 +207,57 @@ void Fraktal611AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,juc
     drift.process(buffer.getNumSamples(),*apvts.getRawParameterValue("driftSpeed"),*apvts.getRawParameterValue("driftRange"),(int)*apvts.getRawParameterValue("driftMode"));
 }
 
-void Fraktal611AudioProcessor::startMidiLearn(const juce::String& id){midiLearnParamId=id;midiLearnActive=true;}
-void Fraktal611AudioProcessor::applyMidiLearnCC(const juce::MidiBuffer& midi){for(const auto meta:midi){auto msg=meta.getMessage();if(!msg.isController())continue;int cc=msg.getControllerNumber();if(midiLearnActive&&midiLearnParamId.isNotEmpty()){ccMap[cc]=midiLearnParamId;midiLearnActive=false;midiLearnParamId={};}if(ccMap.count(cc))if(auto* p=apvts.getParameter(ccMap[cc]))p->setValueNotifyingHost((float)msg.getControllerValue()/127.f);}}
-void Fraktal611AudioProcessor::getScopeData(std::array<float,SCOPE_SIZE>& out){const juce::ScopedLock sl(scopeLock);int wp=scopeWritePos%SCOPE_SIZE;for(int i=0;i<SCOPE_SIZE;++i)out[i]=scopeBuffer[(wp+i)%SCOPE_SIZE];}
-void Fraktal611AudioProcessor::getStateInformation(juce::MemoryBlock& dest){auto state=apvts.copyState();auto ccXml=state.getOrCreateChildWithName("MidiCCMap",nullptr);for(auto& kv:ccMap){auto el=juce::ValueTree("CC");el.setProperty("cc",kv.first,nullptr);el.setProperty("param",kv.second,nullptr);ccXml.appendChild(el,nullptr);}auto xml=state.createXml();copyXmlToBinary(*xml,dest);}
-void Fraktal611AudioProcessor::setStateInformation(const void* data,int size){auto xml=getXmlFromBinary(data,size);if(xml&&xml->hasTagName(apvts.state.getType())){auto tree=juce::ValueTree::fromXml(*xml);apvts.replaceState(tree);ccMap.clear();auto ccXml=tree.getChildWithName("MidiCCMap");for(int i=0;i<ccXml.getNumChildren();++i){auto el=ccXml.getChild(i);int cc=(int)el.getProperty("cc");juce::String p=el.getProperty("param").toString();if(cc>=0&&p.isNotEmpty())ccMap[cc]=p;}}}
-void Fraktal611AudioProcessor::panic(){synth.allNotesOff(0,true);keyboardState.allNotesOff(0);for(int ch=0;ch<2;++ch){std::fill(std::begin(globalDelayLine[ch]),std::end(globalDelayLine[ch]),0.f);globalReverbBuf[ch][0]=globalReverbBuf[ch][1]=globalReverbBuf[ch][2]=globalReverbBuf[ch][3]=0.f;}}
-SharedSampleBuffer& Fraktal611AudioProcessor::getSharedSample2(){return s_sharedSample2;}
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Fraktal611AudioProcessor();}
+void Fraktal612AudioProcessor::startMidiLearn(const juce::String& id){midiLearnParamId=id;midiLearnActive=true;}
+void Fraktal612AudioProcessor::applyMidiLearnCC(const juce::MidiBuffer& midi){for(const auto meta:midi){auto msg=meta.getMessage();if(!msg.isController())continue;int cc=msg.getControllerNumber();if(midiLearnActive&&midiLearnParamId.isNotEmpty()){ccMap[cc]=midiLearnParamId;midiLearnActive=false;midiLearnParamId={};}if(ccMap.count(cc))if(auto* p=apvts.getParameter(ccMap[cc]))p->setValueNotifyingHost((float)msg.getControllerValue()/127.f);}}
+void Fraktal612AudioProcessor::getScopeData(std::array<float,SCOPE_SIZE>& out){const juce::ScopedLock sl(scopeLock);int wp=scopeWritePos%SCOPE_SIZE;for(int i=0;i<SCOPE_SIZE;++i)out[i]=scopeBuffer[(wp+i)%SCOPE_SIZE];}
+void Fraktal612AudioProcessor::getStateInformation(juce::MemoryBlock& dest)
+{
+    auto state=apvts.copyState();
+    // Alte Hilfs-Knoten entfernen, damit sie sich nicht doppeln
+    state.removeChild(state.getChildWithName("MidiCCMap"),nullptr);
+    state.removeChild(state.getChildWithName("RandomLocks"),nullptr);
+    state.removeChild(state.getChildWithName("LoadedSamples"),nullptr);
+    state.removeChild(state.getChildWithName("UiState"),nullptr);
+    auto ccXml=state.getOrCreateChildWithName("MidiCCMap",nullptr);
+    for(auto& kv:ccMap){auto el=juce::ValueTree("CC");el.setProperty("cc",kv.first,nullptr);el.setProperty("param",kv.second,nullptr);ccXml.appendChild(el,nullptr);}
+    // Random-Locks als Bitmaske
+    int mask=0; for(int i=0;i<NUM_LOCKS;++i) if(randomLocks[(size_t)i]) mask|=(1<<i);
+    auto lk=state.getOrCreateChildWithName("RandomLocks",nullptr);
+    lk.setProperty("mask",mask,nullptr);
+    if(uiScale>0.f) state.getOrCreateChildWithName("UiState",nullptr).setProperty("scale",uiScale,nullptr);
+    // Geladene Samples (damit sie beim Öffnen des DAW-Projekts wieder da sind)
+    auto smp=state.getOrCreateChildWithName("LoadedSamples",nullptr);
+    if(sharedSample.hasFile())  smp.setProperty("s1",PresetManager::toStoredPath(sharedSample.getFilePath()),nullptr);
+    if(sharedSample2.hasFile()) smp.setProperty("s2",PresetManager::toStoredPath(sharedSample2.getFilePath()),nullptr);
+    auto xml=state.createXml();copyXmlToBinary(*xml,dest);
+}
+void Fraktal612AudioProcessor::setStateInformation(const void* data,int size)
+{
+    auto xml=getXmlFromBinary(data,size);
+    if(xml&&xml->hasTagName(apvts.state.getType())){
+        auto tree=juce::ValueTree::fromXml(*xml);
+        // Random-Locks lesen und aus dem Parameter-Baum entfernen
+        // (sonst würden sie in Presets mitgespeichert)
+        randomLocks.fill(false);
+        auto lk=tree.getChildWithName("RandomLocks");
+        if(lk.isValid()){
+            const int mask=(int)lk.getProperty("mask",0);
+            for(int i=0;i<NUM_LOCKS;++i) randomLocks[(size_t)i]=((mask>>i)&1)!=0;
+            tree.removeChild(lk,nullptr);
+        }
+        auto ui=tree.getChildWithName("UiState");
+        if(ui.isValid()){ uiScale=(float)(double)ui.getProperty("scale",0.0); tree.removeChild(ui,nullptr); }
+        auto smp=tree.getChildWithName("LoadedSamples");
+        if(smp.isValid()){
+            auto f1=PresetManager::resolveSample(smp.getProperty("s1").toString());
+            auto f2=PresetManager::resolveSample(smp.getProperty("s2").toString());
+            if(f1.existsAsFile()) sharedSample.loadFile(f1);
+            if(f2.existsAsFile()) sharedSample2.loadFile(f2);
+            tree.removeChild(smp,nullptr);
+        }
+        apvts.replaceState(tree);
+        ccMap.clear();auto ccXml=tree.getChildWithName("MidiCCMap");for(int i=0;i<ccXml.getNumChildren();++i){auto el=ccXml.getChild(i);int cc=(int)el.getProperty("cc");juce::String p=el.getProperty("param").toString();if(cc>=0&&p.isNotEmpty())ccMap[cc]=p;}
+    }
+}
+void Fraktal612AudioProcessor::panic(){synth.allNotesOff(0,true);keyboardState.allNotesOff(0);for(int ch=0;ch<2;++ch){std::fill(std::begin(globalDelayLine[ch]),std::end(globalDelayLine[ch]),0.f);globalReverbBuf[ch][0]=globalReverbBuf[ch][1]=globalReverbBuf[ch][2]=globalReverbBuf[ch][3]=0.f;}}
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Fraktal612AudioProcessor();}

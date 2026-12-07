@@ -1,0 +1,25 @@
+FRAKTAL612 – CHANGELOG
+======================
+
+1.4.0  (December 2026)
+----------------------
+New
+  · New name: Fraktal612 (formerly FraktalSynth303 / Fraktal611)
+  · Knobs zoom in while you turn them
+  · Random locks: lock individual modules so RANDOM leaves them alone
+  · RANDOM is tamer: heavy distortion only on roughly every 10th roll
+  · Factory presets (33 sounds in 10 categories)
+  · Preset categories = folders: create a folder, get a category
+  · Every SAVE asks for confirmation; overwriting shows a clear warning
+  · Loading a preset puts its name into the name field
+  · Presets now store both samples (SMP 1 and SMP 2), with relative
+    paths – presets find their samples on any computer
+  · DAW projects remember loaded samples
+  · New darker-grey look, new app icon
+  · Installer for macOS (Universal: Intel + Apple Silicon)
+
+Fixed
+  · "Lorenz Live" and "Weierstrass" were missing from the wave menus
+  · LFO 2 target "LFO1 Rate" could not be selected
+  · SMP 2 sample was shared between all plugin instances
+  · MIDI CC assignments were duplicated in saved projects
