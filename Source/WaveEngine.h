@@ -191,7 +191,6 @@ private:
             float tp = t * juce::MathConstants<float>::twoPi;
             float s = 0.0f;
             // Harmonische mit Gaussian-Einfärbung → weich
-            float env = std::exp (-std::pow ((t - 0.5f) * 2.5f, 2.0f));
             s += std::sin (tp * 1.0f) * 1.0f;
             s += std::sin (tp * 1.98f + 0.3f) * 0.6f;   // leicht verstimmt
             s += std::sin (tp * 2.97f + 0.7f) * 0.35f;

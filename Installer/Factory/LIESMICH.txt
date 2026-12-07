@@ -1,0 +1,9 @@
+Hier hinein kommt alles, was der Installer mitliefern soll:
+
+  Presets/<Kategorie>/*.xml   – z. B. Presets/Bass/Acid1.xml
+  Samples/...                 – alle Samples, die diese Presets benutzen
+                                (Unterordner erlaubt, z. B. Samples/Stimmen/a3.wav)
+
+Am einfachsten im Finder aus Dokumente/Fraktal612 hierher KOPIEREN
+(nicht verschieben) – und nur das, was du weitergeben darfst
+(keine Samples aus Native-Instruments- oder anderen lizenzierten Libraries).

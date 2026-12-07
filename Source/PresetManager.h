@@ -5,7 +5,7 @@
 //  PresetManager mit Kategorien
 //
 //  Ordnerstruktur:
-//    ~/Documents/Fraktal611/Presets/
+//    ~/Documents/Fraktal612/Presets/
 //      Bass/          ← Kategorie
 //        DeepSub.fk6
 //        WobbleBass.fk6
@@ -28,7 +28,7 @@ public:
     explicit PresetManager(juce::AudioProcessorValueTreeState& a) : apvts(a)
     {
         presetDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
-                        .getChildFile("Fraktal611").getChildFile("Presets");
+                        .getChildFile("Fraktal612").getChildFile("Presets");
         presetDir.createDirectory();
         // Standard-Kategorien anlegen falls leer
         for (auto& cat : {"Bass","Pads","Leads","Keys","FX","Ambient","Drums","Default"})

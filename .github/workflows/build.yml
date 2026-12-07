@@ -1,0 +1,79 @@
+# ═══════════════════════════════════════════════════════════════════
+#  Fraktal612 – automatischer Build für Windows und Linux
+#
+#  Läuft bei jedem Hochladen (push) und kann auf GitHub unter
+#  "Actions" → "Build Fraktal612" → "Run workflow" auch per Hand
+#  gestartet werden. Die fertigen Dateien liegen danach im jeweiligen
+#  Lauf unten unter "Artifacts" zum Download bereit.
+#
+#  Factory-Inhalte kommen aus Installer/Factory/Presets und /Samples.
+# ═══════════════════════════════════════════════════════════════════
+name: Build Fraktal612
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  VERSION: "1.4.0"     # bei neuen Versionen hier anpassen
+
+jobs:
+  windows:
+    name: Windows (VST3 + Standalone + Installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Prepare docs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path Installer/Factory/Presets, Installer/Factory/Samples | Out-Null
+          (Get-Content Installer/Docs/README.txt -Raw) -replace '__VERSION__', $env:VERSION |
+            Set-Content -Encoding utf8 Installer/Windows/README.txt
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          $iscc = Get-ChildItem -Path "C:\Program Files*\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe (Inno Setup) nicht gefunden" }
+          & $iscc.FullName "/DMyAppVersion=$env:VERSION" Installer/Windows/Fraktal612.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup fehlgeschlagen" }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fraktal612-${{ env.VERSION }}-Windows
+          path: Installer/Output/*.exe
+
+  linux:
+    name: Linux (VST3 + Standalone)
+    runs-on: ubuntu-22.04      # ältere Basis = läuft auf mehr Linux-Systemen
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libxi-dev libgl1-mesa-dev
+
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Package
+        run: bash Installer/Linux/package_linux.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fraktal612-${{ env.VERSION }}-Linux
+          path: Installer/Output/*.tar.gz

@@ -7,11 +7,14 @@ class FraktalLookAndFeel : public juce::LookAndFeel_V4
 public:
     FraktalLookAndFeel()
     {
-        setColour(juce::PopupMenu::backgroundColourId,       juce::Colour(0xFF181818));
+        setColour(juce::PopupMenu::backgroundColourId,       juce::Colour(0xFF222428));
         setColour(juce::PopupMenu::textColourId,             juce::Colour(0xFFAAAAAA));
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0xFF2A2A2A));
-        setColour(juce::ComboBox::backgroundColourId,        juce::Colour(0xFF141414));
-        setColour(juce::ComboBox::outlineColourId,           juce::Colour(0xFF2A2A2A));
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0xFF34373C));
+        setColour(juce::ComboBox::backgroundColourId,        juce::Colour(0xFF1C1E21));
+        setColour(juce::ComboBox::outlineColourId,           juce::Colour(0xFF3A3D43));
+        setColour(juce::TooltipWindow::backgroundColourId,    juce::Colour(0xFF222428));
+        setColour(juce::TooltipWindow::textColourId,          juce::Colour(0xFFCCCCCC));
+        setColour(juce::TooltipWindow::outlineColourId,       juce::Colour(0xFF3A3D43));
     }
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -24,14 +27,14 @@ public:
         float trackW = juce::jmax(2.f,radius*0.15f);
         float arcR   = radius-trackW*0.6f;
         // Background track
-        {juce::Path bg;bg.addArc(centre.x-arcR,centre.y-arcR,arcR*2.f,arcR*2.f,rotaryStartAngle,rotaryEndAngle,true);g.setColour(juce::Colour(0xFF2E2E2E));g.strokePath(bg,juce::PathStrokeType(trackW,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));}
+        {juce::Path bg;bg.addArc(centre.x-arcR,centre.y-arcR,arcR*2.f,arcR*2.f,rotaryStartAngle,rotaryEndAngle,true);g.setColour(juce::Colour(0xFF3A3D42));g.strokePath(bg,juce::PathStrokeType(trackW,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));}
         // Value arc
         float toAngle=rotaryStartAngle+sliderPos*(rotaryEndAngle-rotaryStartAngle);
         auto  ac=slider.findColour(juce::Slider::rotarySliderFillColourId);
         {juce::Path val;val.addArc(centre.x-arcR,centre.y-arcR,arcR*2.f,arcR*2.f,rotaryStartAngle,toAngle,true);g.setColour(ac);g.strokePath(val,juce::PathStrokeType(trackW,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));}
         // Inner fill
         float innerR=arcR-trackW*0.5f-1.f;
-        g.setColour(juce::Colour(0xFF1A1A1A));
+        g.setColour(juce::Colour(0xFF1C1E21));
         g.fillEllipse(centre.x-innerR,centre.y-innerR,innerR*2.f,innerR*2.f);
         // Indicator line
         float lineLen=innerR*0.78f;
