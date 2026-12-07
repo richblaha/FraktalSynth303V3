@@ -140,7 +140,7 @@ SUPPORT
 
 Fraktal612 © 2026 Richard Blaha.
 Released under the GNU General Public License v3.0 (see LICENSE.txt).
-Source code: https://github.com/richblaha/FraktalSynth303
+Source code: https://github.com/richblaha/FraktalSynth303V3
 Third-party components: see THIRD-PARTY-NOTICES.txt.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.

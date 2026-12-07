@@ -130,7 +130,7 @@ These are unique to Fraktal 612 — no other synthesizer implements these.
 
 ### macOS (Projucer + Xcode)
 ```bash
-git clone https://github.com/richblaha/FraktalSynth303.git
+git clone https://github.com/richblaha/FraktalSynth303V3.git
 # Open Fraktal612.jucer in Projucer → "Save and Open in IDE" → build scheme "Fraktal612 - All"
 ```
 Mac installer (`.pkg`, Universal): `bash Installer/build_mac_installer.sh`
