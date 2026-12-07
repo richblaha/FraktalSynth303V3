@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Parameters presetCategory="Lead" presetName="SpringLead" samplePath="/Volumes/SOUND/SOUNDS/Samples/Own_add_ons/RSL/Knarrgeige/RSL_knarrgeige_vibrato/RSL_knarrgeige_sus_vibr01 Samples/10H.wav">
+  <PARAM id="arpDiv" value="0.0"/>
+  <PARAM id="arpMode" value="2.0"/>
+  <PARAM id="arpOctaves" value="3.0"/>
+  <PARAM id="arpOn" value="0.0"/>
+  <PARAM id="attack" value="0.001000000047497451"/>
+  <PARAM id="chaos" value="0.1899999976158142"/>
+  <PARAM id="chaos2" value="0.0"/>
+  <PARAM id="cutoff" value="15520.0"/>
+  <PARAM id="decay" value="2.259999990463257"/>
+  <PARAM id="delayFeedback" value="0.2699999809265137"/>
+  <PARAM id="delayMix" value="0.2599999904632568"/>
+  <PARAM id="delayTime" value="0.1040000021457672"/>
+  <PARAM id="drive" value="0.4799999892711639"/>
+  <PARAM id="filterEnvAmt" value="0.7799999713897705"/>
+  <PARAM id="filterType" value="0.0"/>
+  <PARAM id="gran1" value="0.1700000017881393"/>
+  <PARAM id="gran2" value="0.4099999964237213"/>
+  <PARAM id="lfo2Attack" value="0.001000000047497451"/>
+  <PARAM id="lfo2Decay" value="2.599999904632568"/>
+  <PARAM id="lfo2Depth" value="0.3899999856948853"/>
+  <PARAM id="lfo2Rate" value="4.510000228881836"/>
+  <PARAM id="lfo2Release" value="0.009999999776482582"/>
+  <PARAM id="lfo2Sustain" value="0.0"/>
+  <PARAM id="lfo2Target" value="3.0"/>
+  <PARAM id="lfoDepth" value="0.5"/>
+  <PARAM id="lfoRate" value="0.5600000023841858"/>
+  <PARAM id="morph" value="1.189999938011169"/>
+  <PARAM id="morphAuto" value="0.3100000023841858"/>
+  <PARAM id="osc1FilterCutoff" value="1356.0"/>
+  <PARAM id="osc1FilterHP" value="0.0"/>
+  <PARAM id="osc1FilterOn" value="0.0"/>
+  <PARAM id="osc1Oct" value="2.0"/>
+  <PARAM id="osc1On" value="1.0"/>
+  <PARAM id="osc1Vol" value="1.0"/>
+  <PARAM id="osc2Detune" value="-0.5900001525878906"/>
+  <PARAM id="osc2FilterCutoff" value="30.0"/>
+  <PARAM id="osc2FilterHP" value="1.0"/>
+  <PARAM id="osc2FilterOn" value="1.0"/>
+  <PARAM id="osc2Oct" value="1.0"/>
+  <PARAM id="osc2On" value="1.0"/>
+  <PARAM id="osc2Pwm" value="0.8499999642372131"/>
+  <PARAM id="osc2Vol" value="1.0"/>
+  <PARAM id="osc3On" value="0.0"/>
+  <PARAM id="osc3Vol" value="0.699999988079071"/>
+  <PARAM id="osc4On" value="0.0"/>
+  <PARAM id="osc4Vol" value="0.699999988079071"/>
+  <PARAM id="phaseDest" value="0.009999999776482582"/>
+  <PARAM id="portamento" value="0.003000000026077032"/>
+  <PARAM id="pwm" value="0.05000000074505806"/>
+  <PARAM id="release" value="0.5899999737739563"/>
+  <PARAM id="resonance" value="0.09999999403953552"/>
+  <PARAM id="reverbMix" value="0.03999999910593033"/>
+  <PARAM id="reverbSize" value="0.0"/>
+  <PARAM id="secFX" value="0.0"/>
+  <PARAM id="secFilter" value="1.0"/>
+  <PARAM id="secLFO2" value="1.0"/>
+  <PARAM id="smp1FilterCutoff" value="4845.0"/>
+  <PARAM id="smp1FilterOn" value="0.0"/>
+  <PARAM id="smp2End" value="1.0"/>
+  <PARAM id="smp2FilterCutoff" value="8000.00048828125"/>
+  <PARAM id="smp2FilterOn" value="0.0"/>
+  <PARAM id="smp2GrainRate" value="7.999999523162842"/>
+  <PARAM id="smp2Root" value="60.0"/>
+  <PARAM id="smp2Start" value="0.0"/>
+  <PARAM id="smp2StutterAcc" value="0.0"/>
+  <PARAM id="smpEnd" value="1.0"/>
+  <PARAM id="smpLoop" value="1.0"/>
+  <PARAM id="smpRoot" value="60.0"/>
+  <PARAM id="smpStart" value="0.03999999910593033"/>
+  <PARAM id="stutter" value="0.0"/>
+  <PARAM id="stutterDiv" value="5.0"/>
+  <PARAM id="stutterMode" value="0.0"/>
+  <PARAM id="sustain" value="0.0"/>
+  <PARAM id="timeFold" value="0.0"/>
+  <PARAM id="unisonDetune" value="16.55999946594238"/>
+  <PARAM id="unisonSpread" value="0.4799999892711639"/>
+  <PARAM id="volume" value="1.0"/>
+  <PARAM id="wave" value="0.0"/>
+  <PARAM id="wave2" value="0.0"/>
+  <PARAM id="monoMode"/>
+  <PARAM id="driftMode"/>
+  <PARAM id="driftOn" value="1.0"/>
+  <PARAM id="driftRange" value="0.2599999904632568"/>
+  <PARAM id="driftSpeed"/>
+  <PARAM id="gsDa"/>
+  <PARAM id="gsDb"/>
+  <PARAM id="gsFeed" value="0.01500000059604645"/>
+  <PARAM id="gsKill" value="0.06000000238418579"/>
+  <PARAM id="gsOn" value="1.0"/>
+  <PARAM id="gsVol"/>
+  <PARAM id="lfo2RateMult" value="2.0"/>
+  <PARAM id="lfoRateMult" value="1.0"/>
+  <PARAM id="lorenzBeta" value="4.029999732971191"/>
+  <PARAM id="lorenzDt" value="0.002899999963119626"/>
+  <PARAM id="lorenzRho" value="31.26999855041504"/>
+  <PARAM id="lorenzSigma" value="5.259999752044678"/>
+  <PARAM id="smp2PitchOct"/>
+  <PARAM id="smp2Reverse"/>
+  <PARAM id="smpPitchOct"/>
+  <PARAM id="weiDepth"/>
+  <PARAM id="weiDimension"/>
+  <PARAM id="weiLacunarity"/>
+</Parameters>

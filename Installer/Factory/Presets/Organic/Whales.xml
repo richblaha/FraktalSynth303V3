@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Parameters presetCategory="Organic" presetName="Whales">
+  <PARAM id="arpDiv" value="1.0"/>
+  <PARAM id="arpMode" value="0.0"/>
+  <PARAM id="arpOctaves" value="0.0"/>
+  <PARAM id="arpOn" value="0.0"/>
+  <PARAM id="attack" value="0.001000000047497451"/>
+  <PARAM id="chaos" value="0.0"/>
+  <PARAM id="chaos2" value="0.0"/>
+  <PARAM id="cutoff" value="248.0"/>
+  <PARAM id="decay" value="1.329999923706055"/>
+  <PARAM id="delayFeedback" value="0.25"/>
+  <PARAM id="delayMix" value="0.4599999785423279"/>
+  <PARAM id="delayTime" value="1.103000044822693"/>
+  <PARAM id="drive" value="0.0"/>
+  <PARAM id="filterEnvAmt" value="0.9099999666213989"/>
+  <PARAM id="filterType" value="2.0"/>
+  <PARAM id="gran1" value="0.0"/>
+  <PARAM id="gran2" value="0.0"/>
+  <PARAM id="lfo2Attack" value="0.001000000047497451"/>
+  <PARAM id="lfo2Decay" value="1.019999980926514"/>
+  <PARAM id="lfo2Depth" value="0.8199999928474426"/>
+  <PARAM id="lfo2Rate" value="7.490000247955322"/>
+  <PARAM id="lfo2Release" value="0.08999999612569809"/>
+  <PARAM id="lfo2Sustain" value="0.03999999910593033"/>
+  <PARAM id="lfo2Target" value="3.0"/>
+  <PARAM id="lfoDepth" value="0.5799999833106995"/>
+  <PARAM id="lfoRate" value="0.5199999809265137"/>
+  <PARAM id="morph" value="0.0"/>
+  <PARAM id="morphAuto" value="0.0"/>
+  <PARAM id="osc1FilterCutoff" value="912.0"/>
+  <PARAM id="osc1FilterHP" value="0.0"/>
+  <PARAM id="osc1FilterOn" value="1.0"/>
+  <PARAM id="osc1Oct" value="3.0"/>
+  <PARAM id="osc1On" value="1.0"/>
+  <PARAM id="osc1Vol" value="0.9699999690055847"/>
+  <PARAM id="osc2Detune" value="-26.30000114440918"/>
+  <PARAM id="osc2FilterCutoff" value="4893.0"/>
+  <PARAM id="osc2FilterHP" value="0.0"/>
+  <PARAM id="osc2FilterOn" value="0.0"/>
+  <PARAM id="osc2Oct" value="3.0"/>
+  <PARAM id="osc2On" value="0.0"/>
+  <PARAM id="osc2Pwm" value="0.4099999964237213"/>
+  <PARAM id="osc2Vol" value="0.1299999952316284"/>
+  <PARAM id="osc3On" value="0.0"/>
+  <PARAM id="osc3Vol" value="0.699999988079071"/>
+  <PARAM id="osc4On" value="0.0"/>
+  <PARAM id="osc4Vol" value="0.7400000095367432"/>
+  <PARAM id="phaseDest" value="0.0"/>
+  <PARAM id="portamento" value="0.09800000488758087"/>
+  <PARAM id="pwm" value="0.3100000023841858"/>
+  <PARAM id="release" value="1.46999990940094"/>
+  <PARAM id="resonance" value="0.429999977350235"/>
+  <PARAM id="reverbMix" value="0.1899999976158142"/>
+  <PARAM id="reverbSize" value="0.4799999892711639"/>
+  <PARAM id="secFX" value="1.0"/>
+  <PARAM id="secFilter" value="1.0"/>
+  <PARAM id="secLFO2" value="1.0"/>
+  <PARAM id="smp1FilterCutoff" value="8000.00048828125"/>
+  <PARAM id="smp1FilterOn" value="0.0"/>
+  <PARAM id="smp2End" value="1.0"/>
+  <PARAM id="smp2FilterCutoff" value="8000.00048828125"/>
+  <PARAM id="smp2FilterOn" value="0.0"/>
+  <PARAM id="smp2GrainRate" value="7.999999523162842"/>
+  <PARAM id="smp2Root" value="60.0"/>
+  <PARAM id="smp2Start" value="0.0"/>
+  <PARAM id="smp2StutterAcc" value="0.0"/>
+  <PARAM id="smpEnd" value="1.0"/>
+  <PARAM id="smpLoop" value="1.0"/>
+  <PARAM id="smpRoot" value="60.0"/>
+  <PARAM id="smpStart" value="0.0"/>
+  <PARAM id="stutter" value="0.0"/>
+  <PARAM id="stutterDiv" value="2.0"/>
+  <PARAM id="stutterMode" value="0.0"/>
+  <PARAM id="sustain" value="0.1299999952316284"/>
+  <PARAM id="timeFold" value="0.0"/>
+  <PARAM id="unisonDetune" value="2.589999914169312"/>
+  <PARAM id="unisonSpread" value="0.9799999594688416"/>
+  <PARAM id="volume" value="1.0"/>
+  <PARAM id="wave" value="5.0"/>
+  <PARAM id="wave2" value="0.0"/>
+  <PARAM id="driftMode"/>
+  <PARAM id="driftOn"/>
+  <PARAM id="driftRange" value="0.1500000059604645"/>
+  <PARAM id="driftSpeed" value="0.05000000074505806"/>
+  <PARAM id="gsDa" value="1.0"/>
+  <PARAM id="gsDb"/>
+  <PARAM id="gsFeed" value="0.05499999970197678"/>
+  <PARAM id="gsKill" value="0.06199999898672104"/>
+  <PARAM id="gsOn"/>
+  <PARAM id="gsVol"/>
+  <PARAM id="lfo2RateMult"/>
+  <PARAM id="lfoRateMult"/>
+  <PARAM id="lorenzBeta"/>
+  <PARAM id="lorenzDt"/>
+  <PARAM id="lorenzRho"/>
+  <PARAM id="lorenzSigma"/>
+  <PARAM id="monoMode" value="1.0"/>
+  <PARAM id="smp2PitchOct"/>
+  <PARAM id="smp2Reverse"/>
+  <PARAM id="smpPitchOct"/>
+  <PARAM id="weiDepth"/>
+  <PARAM id="weiDimension" value="1.5"/>
+  <PARAM id="weiLacunarity"/>
+</Parameters>
