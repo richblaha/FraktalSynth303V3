@@ -22,7 +22,7 @@ jobs:
     name: Windows (VST3 + Standalone + Installer)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Configure
         run: cmake -B build -A x64
@@ -46,7 +46,7 @@ jobs:
           & $iscc.FullName "/DMyAppVersion=$env:VERSION" Installer/Windows/Fraktal612.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup fehlgeschlagen" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Fraktal612-${{ env.VERSION }}-Windows
           path: Installer/Output/*.exe
@@ -55,7 +55,7 @@ jobs:
     name: Linux (VST3 + Standalone)
     runs-on: ubuntu-22.04      # ältere Basis = läuft auf mehr Linux-Systemen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install dependencies
         run: |
@@ -73,7 +73,7 @@ jobs:
       - name: Package
         run: bash Installer/Linux/package_linux.sh "$VERSION"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Fraktal612-${{ env.VERSION }}-Linux
           path: Installer/Output/*.tar.gz
